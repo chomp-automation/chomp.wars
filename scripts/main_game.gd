@@ -16,9 +16,8 @@ const FALL_LIMIT := -15.0
 const ESCALATION_TIME := 120.0
 const ESCALATED_SPEED := 1.3
 const RAIN_RADIUS := 72.0
-const RAIN_WAVES := 6
-const RAIN_BEAMS_PER_WAVE := 108
-const RAIN_WAVE_INTERVAL := 0.45
+const RAIN_DURATION := 6.0
+const RAIN_TOTAL_BEAMS := 972
 const RAIN_COLORS := [Color.RED, Color.WHITE, Color(0.18, 0.45, 1.0)]
 
 @onready var environment = $Environment
@@ -39,6 +38,10 @@ var _boss_spawned := false
 var boss_health_bar: ProgressBar
 var boss_health_label: Label
 var _finished := false
+var _rain_active := false
+var _rain_centre := Vector3.ZERO
+var _rain_elapsed := 0.0
+var _rain_spawned := 0
 var _game_over := false
 var _status_time_left := 0.0
 var _elapsed := 0.0  # seconds of play in this run (the timer pauses with the game)
@@ -137,6 +140,7 @@ var charge_label: Label
 func _process(delta: float) -> void:
 	if get_tree().paused or _finished:
 		return
+	_update_rain(delta)
 	var charge: float = player.charge_time / player.MAX_CHARGE_TIME
 	charge_bar.value = charge * 100.0
 	charge_label.text = "Adversarial agents: %d%% — %s" % [floori(charge * 100.0), attack_name(charge)]
@@ -250,12 +254,10 @@ func attack_name(charge: float) -> String:
 func _on_player_fired(origin: Vector3, direction: Vector3, character_id: String, charge: float = 0.0) -> void:
 	var color := Game.laser_color(character_id)
 	if charge >= 1.0:
-		var centre: Vector3 = player.global_position
-		_spawn_rain_wave(centre, 0)
-		var rain := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
-		for wave in range(1, RAIN_WAVES):
-			rain.tween_interval(RAIN_WAVE_INTERVAL)
-			rain.tween_callback(_spawn_rain_wave.bind(centre, wave))
+		_rain_centre = player.global_position
+		_rain_elapsed = 0.0
+		_rain_spawned = 0
+		_rain_active = true
 	elif charge >= 0.75:
 		for i in 24:
 			var sphere_y := 1.0 - 2.0 * (float(i) + 0.5) / 24.0
@@ -271,18 +273,31 @@ func _on_player_fired(origin: Vector3, direction: Vector3, character_id: String,
 	Game.play_sfx("laser")
 
 
-func _spawn_rain_wave(centre: Vector3, wave: int) -> void:
-	if _finished:
+## Drips rain beams evenly across RAIN_DURATION. Pauses with the game because
+## _process returns early while paused or finished, and the player respawning
+## mid-rain leaves the fixed centre untouched so coverage has no safe gaps.
+func _update_rain(delta: float) -> void:
+	if not _rain_active:
 		return
-	# Rotate each wave to fill gaps, and start above the local ground to reach hilltops.
-	for i in RAIN_BEAMS_PER_WAVE:
-		var radius := RAIN_RADIUS * sqrt(float(i) / (RAIN_BEAMS_PER_WAVE - 1))
-		var angle := float(i) * 2.399963 + wave * 0.6
-		var origin := centre + Vector3(cos(angle) * radius, 0, sin(angle) * radius)
-		var ground: float = environment.get_height_at(origin.x, origin.z)
-		origin.y = maxf(ground, centre.y) + 12.0
-		var color: Color = RAIN_COLORS[(i + wave) % RAIN_COLORS.size()]
-		_spawn_laser(origin, Vector3.DOWN, color, 0.25)
+	_rain_elapsed += delta
+	var target := mini(int(_rain_elapsed / RAIN_DURATION * RAIN_TOTAL_BEAMS), RAIN_TOTAL_BEAMS)
+	while _rain_spawned < target:
+		_spawn_rain_beam(_rain_centre, _rain_spawned)
+		_rain_spawned += 1
+	if _rain_spawned >= RAIN_TOTAL_BEAMS:
+		_rain_active = false
+
+
+func _spawn_rain_beam(centre: Vector3, index: int) -> void:
+	# Uniform random spot on the disc, so every shot has a different footprint,
+	# starting above the local ground to reach hilltops.
+	var radius := RAIN_RADIUS * sqrt(randf())
+	var angle := randf() * TAU
+	var origin := centre + Vector3(cos(angle) * radius, 0, sin(angle) * radius)
+	var ground: float = environment.get_height_at(origin.x, origin.z)
+	origin.y = maxf(ground, centre.y) + 12.0
+	var color: Color = RAIN_COLORS[index % RAIN_COLORS.size()]
+	_spawn_laser(origin, Vector3.DOWN, color, 0.25)
 
 
 func _spawn_laser(origin: Vector3, direction: Vector3, color: Color, charge: float) -> void:

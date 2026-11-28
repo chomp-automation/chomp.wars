@@ -131,7 +131,7 @@ Run the smoke test from the repository root:
 godot --headless --path . -s res://tests/smoke_test.gd
 ```
 
-The smoke test drives the real game scenes through movement, keyboard and controller input, weapon charges, combat, issue collection, the locked portal, progression and restart. It checks sprinting, aiming, difficulty scaling, rain waves and colours, shot range, and projectile impacts against cover and the heightmap. It prints `PASS` or `FAIL` for each check and exits with code 0 when all pass. The [combat acceptance checklist](tests/combat_uat.md) covers the same changes in a playable run.
+The smoke test drives the real game scenes through movement, keyboard and controller input, weapon charges, combat, issue collection, the locked portal, progression and restart. It checks sprinting, aiming, difficulty scaling, continuous rain coverage and colours, shot range, and projectile impacts against cover and the heightmap. It prints `PASS` or `FAIL` for each check and exits with code 0 when all pass. The [combat acceptance checklist](tests/combat_uat.md) covers the same changes in a playable run.
 
 The headless run may print `Parameter "m" is null` messages after a scene is removed. These come from Godot's headless renderer and do not affect the result. The test exit code is the thing to check.
 
@@ -219,7 +219,7 @@ Pass `--skip-tests` for fast iterative redeployment.
 - Built with [Godot Engine](https://godotengine.org/) 4.3, which is MIT-licensed. Include Godot's licence notice with any distributed build.
 - The mascot model, logo and audio were made for Chomp.
 
-The charge bar has four marked quarters and shows the percentage and attack name. Charge takes ten real-time seconds, even after the game speeds up. Release below 25% for a single laser, at 25–49% for a big beam, at 50–74% for five lasers, or at 75–99% for a spherical burst of 24 lasers in all directions. At 100%, 648 red, white and blue beams descend in six waves within 72 metres of the position where you released the shot. Every player beam can travel up to 100 metres, half the map width, and stops on impact. Pausing or respawning cancels a pending charge.
+The charge bar has four marked quarters and shows the percentage and attack name. Charge takes ten real-time seconds, even after the game speeds up. Release below 25% for a single laser, at 25–49% for a big beam, at 50–74% for five lasers, or at 75–99% for a spherical burst of 24 lasers in all directions. At 100%, 972 red, white and blue beams rain down continuously over 6 seconds, spread randomly within 72 metres of the position where you released the shot. Every player beam can travel up to 100 metres, half the map width, and stops on impact. Pausing or respawning cancels a pending charge.
 
 ## Copyright and licence
 
