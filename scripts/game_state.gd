@@ -40,7 +40,7 @@ var font_semibold: FontFile
 
 var selected_character := "chomp"
 var selected_music := 0
-var selected_difficulty := 0
+var selected_difficulty := 2
 var level := 1
 var orbs_collected := 0
 var enemies_destroyed := 0
