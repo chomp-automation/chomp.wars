@@ -1,6 +1,6 @@
 # Combat acceptance test
 
-Launch the game locally and start a new run on Hard, the default. Use short fire presses when counting hits. Collect an issue whenever you need to refill energy.
+Launch the game locally and start a new run on Easy, the default. Use short fire presses when counting hits. Collect an issue whenever you need to refill energy. Hit counts, ranges and intervals below are Hard figures; switch difficulty or see the Medium/Easy row for the scaled equivalents.
 
 | Try this | Expected result |
 |---|---|

@@ -46,6 +46,13 @@ func _initialize() -> void:
 		_finish()
 		return
 	_game_state.selected_character = "chomp"
+	_check(_game_state.selected_difficulty == 2
+		and _game_state.DIFFICULTIES[_game_state.selected_difficulty] == "Easy"
+		and is_equal_approx(_game_state.difficulty_multiplier(), 0.2),
+		"Easy is selected by default on a fresh launch")
+	# Pin Hard for the combat playthrough below; the menu cycle in step 8
+	# resets to the Easy default before asserting on it.
+	_game_state.selected_difficulty = 0
 	_start_game()
 
 
@@ -258,16 +265,23 @@ func _physics_process(_delta: float) -> bool:
 		8:
 			_check(current_scene != null and current_scene.scene_file_path == "res://scenes/MainMenu.tscn",
 				"the main menu is available after continuing")
+			# Simulate a fresh launch: the default is Easy (0.2x).
+			_game_state.selected_difficulty = 2
+			current_scene._update_difficulty_button()
 			var difficulty: Button = current_scene.find_child("Difficulty", true, false)
-			_check(difficulty.text.ends_with("Hard"), "Hard is selected by default")
+			_check(difficulty.text.ends_with("Easy"), "Easy is selected by default")
+			difficulty.pressed.emit()
+			_check(difficulty.text.ends_with("Hard"), "the main menu offers Hard")
+			_check_selected_difficulty(10, 300, 1.0)
 			difficulty.pressed.emit()
 			_check(difficulty.text.ends_with("Medium"), "the main menu offers Medium")
 			_check_selected_difficulty(5, 150, 0.5)
 			difficulty.pressed.emit()
-			_check(difficulty.text.ends_with("Easy"), "the main menu offers Easy")
+			_check(difficulty.text.ends_with("Easy"), "difficulty cycles back to Easy")
 			_check_selected_difficulty(2, 60, 0.2)
-			difficulty.pressed.emit()
-			_check(difficulty.text.ends_with("Hard"), "difficulty cycles back to Hard")
+			# Later combat steps assume Hard tuning, so pin it explicitly for the new run.
+			_game_state.selected_difficulty = 0
+			current_scene._update_difficulty_button()
 			_game_state.selected_character = "mrs_chomp"
 			current_scene.get("_start_button").pressed.emit()
 			_wait = 4
