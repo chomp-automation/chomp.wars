@@ -33,8 +33,11 @@ var _player_before_cover: Vector3
 var _level_one_score: int
 var _rain_centre: Vector3
 var _rain_seen := {}
-var _rain_waves := 0
+var _rain_colors := {}
+var _rain_radii := {}
+var _rain_max_radius := 0.0
 var _rain_ticks := 0
+var _rain_paused_count := 0
 
 
 func _initialize() -> void:
@@ -326,22 +329,33 @@ func _physics_process(_delta: float) -> bool:
 			_wait = 1
 			_step = 102
 		102:
-			_record_rain_wave()
-			_check(_rain_waves == 1, "full charge releases the first laser rain wave")
+			_record_rain_beams()
+			_check(_rain_seen.size() > 0 and _game._rain_active, "full charge starts a continuous laser rain at once")
+			_rain_paused_count = _rain_seen.size()
 			_game.toggle_pause()
 			_wait = 35
 			_step = 103
 		103:
-			_record_rain_wave()
-			_check(_rain_waves == 1, "laser rain waits while the game is paused")
+			_record_rain_beams()
+			_check(_rain_seen.size() == _rain_paused_count and _game._rain_active, "laser rain waits while the game is paused")
 			_game.toggle_pause()
 			_player.respawn(_rain_centre + Vector3.RIGHT * 5.0)
 			_step = 104
 		104:
-			_record_rain_wave()
+			_record_rain_beams()
 			_rain_ticks += 1
-			if _rain_ticks >= 185:
-				_check(_rain_waves == 6 and _rain_seen.size() == 648, "laser rain fires exactly six waves and 648 beams")
+			if _rain_ticks == 60:
+				_check(_rain_seen.size() > 0 and _rain_seen.size() < 972 and _game._rain_active,
+					"laser rain accumulates steadily without finishing early")
+			if not _game._rain_active or _rain_ticks >= 1500:
+				_check(_rain_ticks >= 150, "laser rain lasts about six seconds")
+				_check(_rain_seen.size() == 972, "laser rain fires 972 beams in total")
+				_check(_rain_max_radius <= 72.0 and _rain_max_radius > 60.0,
+					"laser rain stays within 72 metres and still reaches the edge")
+				_check(_rain_colors.has(Color.RED) and _rain_colors.has(Color.WHITE)
+					and _rain_colors.has(Color(0.18, 0.45, 1.0)) and _rain_colors.size() == 3,
+					"laser rain mixes red, white and blue beams")
+				_check(_rain_radii.size() > 200, "laser rain spreads randomly instead of a fixed lattice")
 				for laser in get_nodes_in_group("laser"):
 					laser.free()
 				_step = 105
@@ -836,10 +850,7 @@ func _check_enemy_settings(normal_health: int, boss_health: int, multiplier: flo
 	_remove_enemy_lasers()
 
 
-func _record_rain_wave() -> void:
-	var beam_count := 0
-	var colors := {}
-	var radius := 0.0
+func _record_rain_beams() -> void:
 	var falling_from_above := true
 	var same_range := true
 	for laser in get_nodes_in_group("laser"):
@@ -847,22 +858,17 @@ func _record_rain_wave() -> void:
 		if _rain_seen.has(id):
 			continue
 		_rain_seen[id] = true
-		beam_count += 1
 		var offset: Vector3 = laser.global_position - _rain_centre
-		radius = maxf(radius, Vector2(offset.x, offset.z).length())
+		var radius := Vector2(offset.x, offset.z).length()
+		_rain_max_radius = maxf(_rain_max_radius, radius)
+		_rain_radii[snappedf(radius, 0.01)] = true
+		_check(radius <= 72.0, "rain beams land inside the 72 metre disc")
 		var ground: float = _env.get_height_at(laser.position.x, laser.position.z)
 		falling_from_above = falling_from_above and laser.position.y > ground and laser._direction == Vector3.DOWN
-		colors[laser.get_node("Bolt").material_override.albedo_color] = true
+		_rain_colors[laser.get_node("Bolt").material_override.albedo_color] = true
 		same_range = same_range and laser.max_distance == 100.0
-	if beam_count == 0:
-		return
-	_rain_waves += 1
-	_check(beam_count == 108 and absf(radius - 72.0) < 0.001,
-		"rain wave %d contains 108 beams across the original radius" % _rain_waves)
-	_check(falling_from_above and colors.has(Color.RED) and colors.has(Color.WHITE)
-		and colors.has(Color(0.18, 0.45, 1.0)) and colors.size() == 3,
-		"rain wave %d contains red, white and blue beams falling from above" % _rain_waves)
-	_check(same_range, "rain wave %d has the same range limit as other shots" % _rain_waves)
+	_check(falling_from_above, "rain beams fall straight down from above the terrain")
+	_check(same_range, "rain beams keep the 100 metre range limit of other shots")
 
 
 func _damage_without_destroying(enemy: Area3D, hits: int) -> bool:
