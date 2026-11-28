@@ -340,18 +340,35 @@ func _physics_process(_delta: float) -> bool:
 		104:
 			_record_rain_wave()
 			_rain_ticks += 1
-			if _rain_ticks >= 115:
-				_check(_rain_waves == 4 and _rain_seen.size() == 288, "laser rain fires exactly four waves and 288 beams")
+			if _rain_ticks >= 185:
+				_check(_rain_waves == 6 and _rain_seen.size() == 648, "laser rain fires exactly six waves and 648 beams")
 				for laser in get_nodes_in_group("laser"):
 					laser.free()
 				_step = 105
 		105:
-			var clear_origin := Vector3(0, 40, 0)
+			# Fire high above the terrain so even the spherical burst's downward
+			# beams expire at their 100 m range limit without striking cover or foes.
+			var clear_origin := Vector3(0, 150, 0)
 			var previous_origin := _player.global_position
 			_player.respawn(clear_origin - Vector3.UP)
 			for sample in [[0.0, 1], [0.249, 1], [0.25, 1], [0.499, 1], [0.5, 5], [0.749, 5], [0.75, 24], [0.999, 24]]:
 				_game.call("_on_player_fired", clear_origin, Vector3.FORWARD, "chomp", sample[0])
 				_check(_laser_count() == sample[1], "charge %.3f selects expected attack" % sample[0])
+				if sample[0] == 0.75 or sample[0] == 0.999:
+					var spans_vertical := false
+					var spans_horizontal := false
+					var all_unit := true
+					var all_full_range := true
+					for laser in get_nodes_in_group("laser"):
+						var dir: Vector3 = laser._direction
+						all_unit = all_unit and absf(dir.length() - 1.0) < 0.01
+						all_full_range = all_full_range and laser.max_distance == 100.0
+						if absf(dir.y) > 0.5:
+							spans_vertical = true
+						if Vector2(dir.x, dir.z).length() > 0.5:
+							spans_horizontal = true
+					_check(spans_vertical and spans_horizontal and all_unit and all_full_range,
+						"charge %.3f fires a spherical burst spanning all axes" % sample[0])
 				var active_at_90 := true
 				var expires_at_100 := true
 				for laser in get_nodes_in_group("laser"):
@@ -502,6 +519,9 @@ func _physics_process(_delta: float) -> bool:
 				_check(_live_enemy_laser_count() == 2, "a chompbot fires again within 1.11 seconds")
 				_remove_enemy_lasers()
 				_check(_has_red_surface(bot.get_node("Model")), "evil chompbots are red")
+				# The denser laser rain above may have clipped this bot; restore
+				# full health so the hit count below measures durability alone.
+				bot.set("health", 10)
 				_check(_damage_without_destroying(bot, 9) and bot.health == 1, "chompbot survives nine hits")
 				_check(bot.hit(), "tenth hit destroys a chompbot")
 				_check(_game_state.enemies_destroyed == kills_before + 1, "destroying an evil chompbot counts as a kill")
@@ -837,8 +857,8 @@ func _record_rain_wave() -> void:
 	if beam_count == 0:
 		return
 	_rain_waves += 1
-	_check(beam_count == 72 and absf(radius - 72.0) < 0.001,
-		"rain wave %d contains 72 beams across the original radius" % _rain_waves)
+	_check(beam_count == 108 and absf(radius - 72.0) < 0.001,
+		"rain wave %d contains 108 beams across the original radius" % _rain_waves)
 	_check(falling_from_above and colors.has(Color.RED) and colors.has(Color.WHITE)
 		and colors.has(Color(0.18, 0.45, 1.0)) and colors.size() == 3,
 		"rain wave %d contains red, white and blue beams falling from above" % _rain_waves)

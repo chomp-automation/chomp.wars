@@ -16,8 +16,8 @@ const FALL_LIMIT := -15.0
 const ESCALATION_TIME := 120.0
 const ESCALATED_SPEED := 1.3
 const RAIN_RADIUS := 72.0
-const RAIN_WAVES := 4
-const RAIN_BEAMS_PER_WAVE := 72
+const RAIN_WAVES := 6
+const RAIN_BEAMS_PER_WAVE := 108
 const RAIN_WAVE_INTERVAL := 0.45
 const RAIN_COLORS := [Color.RED, Color.WHITE, Color(0.18, 0.45, 1.0)]
 
@@ -258,7 +258,10 @@ func _on_player_fired(origin: Vector3, direction: Vector3, character_id: String,
 			rain.tween_callback(_spawn_rain_wave.bind(centre, wave))
 	elif charge >= 0.75:
 		for i in 24:
-			var radial := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 24.0)
+			var sphere_y := 1.0 - 2.0 * (float(i) + 0.5) / 24.0
+			var sphere_r := sqrt(maxf(0.0, 1.0 - sphere_y * sphere_y))
+			var sphere_phi := float(i) * 2.399963
+			var radial := Vector3(cos(sphere_phi) * sphere_r, sphere_y, sin(sphere_phi) * sphere_r)
 			_spawn_laser(player.global_position + Vector3.UP, radial, color, 0.25)
 	elif charge >= 0.5:
 		for i in range(-2, 3):
