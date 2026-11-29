@@ -173,9 +173,9 @@ func _physics_process(_delta: float) -> bool:
 			_check(_game_state.orbs_collected == 10, "collecting all orbs counts to 10 (got %d)" % _game_state.orbs_collected)
 			_check(not _env.portal_active, "portal stays locked after the tenth issue")
 			var boss = _game.get("_boss")
-			_check(_game.boss_health_bar.visible and _game.boss_health_bar.value == 300, "boss fight shows 300 health")
+			_check(_game.boss_health_bar.visible and _game.boss_health_bar.value == 50, "boss fight shows 50 health")
 			boss.set_process(false)
-			_check(boss.health == 300, "alien has ten times its original health")
+			_check(boss.health == 50, "alien has 50 health")
 			_check(_game_state._music_player.stream == _game_state._music_streams[2], "boss starts Hard Rock music")
 			_check(_game_state._sounds.has("boss_attack") and _game_state._sounds.has("portal_error"), "boss attack and blocked portal have audio cues")
 			_remove_enemy_lasers()
@@ -208,7 +208,7 @@ func _physics_process(_delta: float) -> bool:
 				if child is AudioStreamPlayer and child.stream == _game_state._sounds["boss_hit"]:
 					cries += 1
 			_check(cries == 1, "a damaging hit plays an alien yell")
-			_check(_damage_without_destroying(boss, 298), "boss survives the next 298 hits")
+			_check(_damage_without_destroying(boss, 48), "boss survives the next 48 hits")
 			_check(not _env.portal_active, "portal remains locked at one boss hitpoint")
 			_check(_game.boss_health_bar.value == 1, "screen health bar tracks damage")
 			boss._emergence = 2.0
@@ -216,7 +216,7 @@ func _physics_process(_delta: float) -> bool:
 			boss._process(0.01)
 			_check(is_equal_approx(boss._cooldown, 0.85), "wounded boss attacks faster")
 			_remove_enemy_lasers()
-			_check(boss.hit(), "300th hit defeats the alien")
+			_check(boss.hit(), "50th hit defeats the alien")
 			_check(_env.portal_active, "boss defeat opens the portal")
 			_check(not _game.boss_health_bar.visible, "boss defeat hides screen health bar")
 			_check(_game_state._music_player.stream == _game_state._music_streams[_game_state.selected_music], "boss defeat restores selected music")
@@ -248,7 +248,7 @@ func _physics_process(_delta: float) -> bool:
 				"the next level has fresh issues and a locked portal")
 			_check(_game_state.score == _level_one_score and _game_state.energy_fraction() == 1.0,
 				"the next level carries score and refills energy")
-			_check_enemy_settings(12, 360, 1.2)
+			_check_enemy_settings(12, 60, 1.2)
 			_game._boss.health = 1
 			_game._boss.hit()
 			_env.portal_entered.emit(_player)
@@ -262,7 +262,7 @@ func _physics_process(_delta: float) -> bool:
 			_refresh_game_refs()
 			_freeze_enemies()
 			_check(_game_state.level == 3, "the same portal and continue flow reaches level three")
-			_check_enemy_settings(14, 432, 1.44)
+			_check_enemy_settings(14, 72, 1.44)
 			_game._go_to_main_menu()
 			_wait = 4
 			_step = 8
@@ -276,13 +276,13 @@ func _physics_process(_delta: float) -> bool:
 			_check(difficulty.text.ends_with("Easy"), "Easy is selected by default")
 			difficulty.pressed.emit()
 			_check(difficulty.text.ends_with("Hard"), "the main menu offers Hard")
-			_check_selected_difficulty(10, 300, 1.0)
+			_check_selected_difficulty(10, 50, 1.0)
 			difficulty.pressed.emit()
 			_check(difficulty.text.ends_with("Medium"), "the main menu offers Medium")
-			_check_selected_difficulty(5, 150, 0.5)
+			_check_selected_difficulty(5, 25, 0.5)
 			difficulty.pressed.emit()
 			_check(difficulty.text.ends_with("Easy"), "difficulty cycles back to Easy")
-			_check_selected_difficulty(2, 60, 0.2)
+			_check_selected_difficulty(2, 10, 0.2)
 			# Later combat steps assume Hard tuning, so pin it explicitly for the new run.
 			_game_state.selected_difficulty = 0
 			current_scene._update_difficulty_button()

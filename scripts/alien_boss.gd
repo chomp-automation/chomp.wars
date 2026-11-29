@@ -5,7 +5,7 @@ signal destroyed(enemy: Node3D)
 signal fired(origin: Vector3, direction: Vector3)
 signal health_changed(current: int, maximum: int)
 
-const MAX_HEALTH := 300
+const MAX_HEALTH := 50
 const FIRE_COOLDOWN := 1.35
 const WOUNDED_FIRE_COOLDOWN := 0.85
 const BURST_INTERVAL := 0.18
