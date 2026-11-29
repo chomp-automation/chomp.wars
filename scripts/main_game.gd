@@ -15,9 +15,8 @@ const VICTORY_SCENE := "res://scenes/VictoryScreen.tscn"
 const FALL_LIMIT := -15.0
 const ESCALATION_TIME := 120.0
 const ESCALATED_SPEED := 1.3
-const RAIN_RADIUS := 72.0
 const RAIN_DURATION := 6.0
-const RAIN_TOTAL_BEAMS := 972
+const RAIN_TOTAL_BEAMS := 1458
 const RAIN_COLORS := [Color.RED, Color.WHITE, Color(0.18, 0.45, 1.0)]
 
 @onready var environment = $Environment
@@ -39,7 +38,6 @@ var boss_health_bar: ProgressBar
 var boss_health_label: Label
 var _finished := false
 var _rain_active := false
-var _rain_centre := Vector3.ZERO
 var _rain_elapsed := 0.0
 var _rain_spawned := 0
 var _game_over := false
@@ -254,7 +252,6 @@ func attack_name(charge: float) -> String:
 func _on_player_fired(origin: Vector3, direction: Vector3, character_id: String, charge: float = 0.0) -> void:
 	var color := Game.laser_color(character_id)
 	if charge >= 1.0:
-		_rain_centre = player.global_position
 		_rain_elapsed = 0.0
 		_rain_spawned = 0
 		_rain_active = true
@@ -274,30 +271,35 @@ func _on_player_fired(origin: Vector3, direction: Vector3, character_id: String,
 
 
 ## Drips rain beams evenly across RAIN_DURATION. Pauses with the game because
-## _process returns early while paused or finished, and the player respawning
-## mid-rain leaves the fixed centre untouched so coverage has no safe gaps.
+## _process returns early while paused or finished. Each beam uses the player's
+## live position, so walking drags the downpour along and respawning mid-rain
+## moves it with the player instead of leaving coverage behind.
 func _update_rain(delta: float) -> void:
 	if not _rain_active:
 		return
 	_rain_elapsed += delta
 	var target := mini(int(_rain_elapsed / RAIN_DURATION * RAIN_TOTAL_BEAMS), RAIN_TOTAL_BEAMS)
 	while _rain_spawned < target:
-		_spawn_rain_beam(_rain_centre, _rain_spawned)
+		_spawn_rain_beam(_rain_spawned)
 		_rain_spawned += 1
 	if _rain_spawned >= RAIN_TOTAL_BEAMS:
 		_rain_active = false
 
 
-func _spawn_rain_beam(centre: Vector3, index: int) -> void:
-	# Uniform random spot on the disc, so every shot has a different footprint,
-	# starting above the local ground to reach hilltops.
-	var radius := RAIN_RADIUS * sqrt(randf())
+func _spawn_rain_beam(index: int) -> void:
+	# Each beam starts immediately beside the player, about 1-2 m sideways at
+	# roughly player height, with a random downward/outward direction so shots
+	# sweep through nearby enemies instead of falling in parallel far away.
 	var angle := randf() * TAU
-	var origin := centre + Vector3(cos(angle) * radius, 0, sin(angle) * radius)
+	var sideways := Vector3(cos(angle), 0, sin(angle))
+	var origin: Vector3 = player.global_position + Vector3.UP * 1.0 + sideways * randf_range(1.0, 2.0)
 	var ground: float = environment.get_height_at(origin.x, origin.z)
-	origin.y = maxf(ground, centre.y) + 12.0
+	origin.y = maxf(origin.y, ground + 0.3)
+	var spread := sideways * randf_range(0.0, 1.0)
+	spread += Vector3(cos(angle + PI * 0.5), 0, sin(angle + PI * 0.5)) * randf_range(-0.5, 0.5)
+	var direction := (Vector3.DOWN + spread).normalized()
 	var color: Color = RAIN_COLORS[index % RAIN_COLORS.size()]
-	_spawn_laser(origin, Vector3.DOWN, color, 0.25)
+	_spawn_laser(origin, direction, color, 0.25)
 
 
 func _spawn_laser(origin: Vector3, direction: Vector3, color: Color, charge: float) -> void:
