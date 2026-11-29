@@ -4,6 +4,8 @@ extends Area3D
 signal destroyed(enemy: Node3D)
 signal fired(origin: Vector3, direction: Vector3)
 
+const HealthLabel := preload("res://scripts/enemy_health_label.gd")
+
 var enemy_name := "Drone"
 
 const ENEMY_LAYER := 2  # collision layer that lasers look for
@@ -19,6 +21,8 @@ const DEATH_TIME := 0.2
 
 var home := Vector3.ZERO
 var health := MAX_HEALTH
+var max_health := MAX_HEALTH
+var _health_label: Label3D
 var _environment: Node
 var _player: Node3D
 var _phase := 0.0
@@ -46,12 +50,16 @@ func _ready() -> void:
 	monitorable = true
 	position = home
 	var difficulty := Game.difficulty_multiplier()
-	health = Game.scaled_enemy_health(MAX_HEALTH, difficulty)
+	max_health = Game.scaled_enemy_health(MAX_HEALTH, difficulty)
+	health = max_health
 	_fire_interval = FIRE_COOLDOWN / difficulty
 	_fire_cooldown = (FIRE_COOLDOWN + fposmod(_phase, 1.0)) / difficulty
 	_aggro_range = AGGRO_RANGE * difficulty
 	_home_range = HOME_RANGE * difficulty
 	_build_visuals()
+	_health_label = HealthLabel.make(2.0)
+	add_child(_health_label)
+	HealthLabel.update_text(_health_label, health, max_health)
 
 
 func _process(delta: float) -> void:
@@ -93,6 +101,7 @@ func hit() -> bool:
 	if _dead:
 		return false
 	health -= 1
+	HealthLabel.update_text(_health_label, health, max_health)
 	if health > 0:
 		return false
 	_dead = true
