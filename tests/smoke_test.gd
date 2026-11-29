@@ -345,13 +345,13 @@ func _physics_process(_delta: float) -> bool:
 			_record_rain_beams()
 			_rain_ticks += 1
 			if _rain_ticks == 60:
-				_check(_rain_seen.size() > 0 and _rain_seen.size() < 972 and _game._rain_active,
+				_check(_rain_seen.size() > 0 and _rain_seen.size() < 1458 and _game._rain_active,
 					"laser rain accumulates steadily without finishing early")
 			if not _game._rain_active or _rain_ticks >= 1500:
 				_check(_rain_ticks >= 150, "laser rain lasts about six seconds")
-				_check(_rain_seen.size() == 972, "laser rain fires 972 beams in total")
-				_check(_rain_max_radius <= 72.0 and _rain_max_radius > 60.0,
-					"laser rain stays within 72 metres and still reaches the edge")
+				_check(_rain_seen.size() == 1458, "laser rain fires 1458 beams in total")
+				_check(_rain_max_radius <= 3.5 and _rain_max_radius > 1.0,
+					"laser rain starts beside the player and still spreads sideways")
 				_check(_rain_colors.has(Color.RED) and _rain_colors.has(Color.WHITE)
 					and _rain_colors.has(Color(0.18, 0.45, 1.0)) and _rain_colors.size() == 3,
 					"laser rain mixes red, white and blue beams")
@@ -851,23 +851,24 @@ func _check_enemy_settings(normal_health: int, boss_health: int, multiplier: flo
 
 
 func _record_rain_beams() -> void:
-	var falling_from_above := true
+	var falling_nearby := true
 	var same_range := true
 	for laser in get_nodes_in_group("laser"):
 		var id: int = laser.get_instance_id()
 		if _rain_seen.has(id):
 			continue
 		_rain_seen[id] = true
-		var offset: Vector3 = laser.global_position - _rain_centre
+		var offset: Vector3 = laser.global_position - _player.global_position
 		var radius := Vector2(offset.x, offset.z).length()
 		_rain_max_radius = maxf(_rain_max_radius, radius)
-		_rain_radii[snappedf(radius, 0.01)] = true
-		_check(radius <= 72.0, "rain beams land inside the 72 metre disc")
+		_rain_radii[laser._direction.snappedf(0.01)] = true
+		_check(radius <= 3.5, "rain beams start immediately beside the player")
 		var ground: float = _env.get_height_at(laser.position.x, laser.position.z)
-		falling_from_above = falling_from_above and laser.position.y > ground and laser._direction == Vector3.DOWN
+		falling_nearby = falling_nearby and laser.position.y > ground \
+			and laser._direction.y < -0.5 and absf(offset.y) < 3.5
 		_rain_colors[laser.get_node("Bolt").material_override.albedo_color] = true
 		same_range = same_range and laser.max_distance == 100.0
-	_check(falling_from_above, "rain beams fall straight down from above the terrain")
+	_check(falling_nearby, "rain beams start near player height and sweep down through nearby enemies")
 	_check(same_range, "rain beams keep the 100 metre range limit of other shots")
 
 
