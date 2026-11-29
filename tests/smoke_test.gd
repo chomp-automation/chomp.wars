@@ -19,6 +19,7 @@ const SCENE_PATHS := [
 ]
 const PINK_CHECK := Color(1.0, 0.36, 0.72)
 const POINTS_PER_DRONE := 100
+const HealthLabel := preload("res://scripts/enemy_health_label.gd")
 
 var _failures: Array[String] = []
 var _passes := 0
@@ -809,11 +810,33 @@ func _check_selected_difficulty(normal_health: int, boss_health: int, multiplier
 	_game.free()
 
 
+func _check_enemy_health_readout(enemy: Area3D, label: String) -> void:
+	var readout: Label3D = enemy.get_node_or_null("HealthLabel")
+	_check(readout != null and readout.visible, "a fresh %s shows a visible health readout" % label)
+	if readout == null:
+		return
+	_check(readout.billboard == BaseMaterial3D.BILLBOARD_ENABLED, "the %s health readout is billboarded" % label)
+	var expected := "%d / %d" % [enemy.health, enemy.max_health]
+	_check(readout.text == expected, "a fresh %s readout matches its health (%s)" % [label, expected])
+	var saved_health: int = enemy.health
+	var saved_dead: bool = enemy.get("_dead")
+	enemy.hit()
+	if saved_health > 1:
+		_check(readout.text == "%d / %d" % [saved_health - 1, enemy.max_health],
+			"one hit ticks the %s readout down by 1" % label)
+		enemy.set("health", saved_health)
+		enemy.set("_dead", saved_dead)
+		enemy.set("monitorable", true)
+		HealthLabel.update_text(readout, saved_health, enemy.max_health)
+
+
 func _check_enemy_settings(normal_health: int, boss_health: int, multiplier: float) -> void:
 	var drone := _first_drone()
 	var bot := _first_bot()
 	_check(drone.health == normal_health and bot.health == normal_health,
 		"%.2fx difficulty scales UFO and chompbot health" % multiplier)
+	_check_enemy_health_readout(drone, "UFO")
+	_check_enemy_health_readout(bot, "chompbot")
 	_check(is_equal_approx(drone._aggro_range, 26.0 * multiplier)
 		and is_equal_approx(drone._home_range, 36.0 * multiplier)
 		and is_equal_approx(bot._engagement_range, 24.0 * multiplier),

@@ -6,6 +6,7 @@ signal destroyed(enemy: Node3D)
 signal fired(origin: Vector3, direction: Vector3)
 
 const ChompModel := preload("res://scripts/chomp_model.gd")
+const HealthLabel := preload("res://scripts/enemy_health_label.gd")
 
 const ENEMY_LAYER := 2  # collision layer that lasers look for
 const MAX_HEALTH := 10
@@ -23,6 +24,8 @@ const TEETH_COUNT := 12
 
 var enemy_name := "Evil Chompbot"
 var health := MAX_HEALTH
+var max_health := MAX_HEALTH
+var _health_label: Label3D
 
 var _environment  # the Environment node: get_height_at() and is_roam_clear()
 var _home := Vector3.ZERO
@@ -54,7 +57,11 @@ func _ready() -> void:
 	monitorable = true
 	_build_visuals()
 	var difficulty := Game.difficulty_multiplier()
-	health = Game.scaled_enemy_health(MAX_HEALTH, difficulty)
+	max_health = Game.scaled_enemy_health(MAX_HEALTH, difficulty)
+	health = max_health
+	_health_label = HealthLabel.make(4.4)
+	add_child(_health_label)
+	HealthLabel.update_text(_health_label, health, max_health)
 	_engagement_range = FIRE_RANGE * difficulty
 	_fire_interval = FIRE_COOLDOWN / difficulty
 	_fire_cooldown = _rng.randf_range(0.7, FIRE_COOLDOWN) / difficulty
@@ -98,6 +105,7 @@ func hit() -> bool:
 	if _dead:
 		return false
 	health -= 1
+	HealthLabel.update_text(_health_label, health, max_health)
 	if health > 0:
 		return false
 	_dead = true
