@@ -219,7 +219,7 @@ Pass `--skip-tests` for fast iterative redeployment.
 - Built with [Godot Engine](https://godotengine.org/) 4.3, which is MIT-licensed. Include Godot's licence notice with any distributed build.
 - The mascot model, logo and audio were made for Chomp.
 
-The charge bar has four marked quarters and shows the percentage and attack name. Charge takes ten real-time seconds, even after the game speeds up. Release below 25% for a single laser, at 25–49% for a big beam, at 50–74% for five lasers, or at 75–99% for a spherical burst of 24 lasers in all directions. At 100%, 972 red, white and blue beams rain down continuously over 6 seconds, spread randomly within 72 metres of the position where you released the shot. Every player beam can travel up to 100 metres, half the map width, and stops on impact. Pausing or respawning cancels a pending charge.
+The charge bar has four marked quarters and shows the percentage and attack name. Charge takes ten real-time seconds, even after the game speeds up. Release below 25% for a single laser, at 25–49% for a big beam, at 50–74% for five lasers, or at 75–99% for a spherical burst of 24 lasers in all directions. At 100%, 1458 red, white and blue beams rain down continuously over 6 seconds, starting beside Chomp and tracking the player's live position. Every player beam can travel up to 100 metres, half the map width, and stops on impact. Pausing or respawning cancels a pending charge.
 
 ## Copyright and licence
 
